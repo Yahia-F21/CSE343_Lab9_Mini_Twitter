@@ -1,0 +1,17 @@
+{
+  "name": "cse343-lab9-mini-twitter",
+  "version": "1.0.0",
+  "description": "CSE343 Lab 9 - Mini Twitter backend rebuilt on MongoDB/Mongoose with a Courses CRUD API and Express routers",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "seed": "node src/seed.js",
+    "test": "node tests/api.test.js"
+  },
+  "dependencies": {
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "mongoose": "^8.9.5"
+  }
+}

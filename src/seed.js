@@ -3,101 +3,108 @@ require("dotenv").config();
 const { connectDB, disconnectDB } = require("./db");
 const Course = require("./models/Course");
 
-// Sample data for the Courses API. Codes are CSE3xx so they sit next to the
-// real CSE343 courses. Re-running the script updates these by code instead
-// of duplicating them, and leaves other courses alone.
-const courses = [
+// Sample data for the demo. Eight Udemy-style courses across the categories.
+const sampleCourses = [
   {
-    code: "CSE343",
-    title: "Software Engineering",
-    description: "Software process models, requirements, design, testing and project management, with a term project.",
-    credits: 3,
-    instructor: "Dr. Hamdy",
-    semester: "Fall 2026",
+    title: "The Complete Node.js Bootcamp",
+    description: "Build REST APIs with Express, connect them to MongoDB with Mongoose, and test every endpoint.",
+    instructor: "Ahmed Hassan",
+    price: 49.99,
+    category: "Web Development",
+    enrolledStudents: 1284,
   },
   {
-    code: "CSE341",
-    title: "Software Testing",
-    description: "Black-box and white-box testing, state-based testing, mutation testing and test-driven development.",
-    credits: 3,
-    instructor: "Dr. Hamdy",
-    semester: "Fall 2026",
+    title: "Express.js and MongoDB in Practice",
+    description: "Design schemas, split your routes with Express Router, and deploy a working backend.",
+    instructor: "Mona Farid",
+    price: 39.5,
+    category: "Web Development",
+    enrolledStudents: 642,
   },
   {
-    code: "CSE349",
-    title: "Computer Networks",
-    description: "Layered network models, TCP/IP, routing, and a course project on network measurement.",
-    credits: 3,
-    instructor: "Dr. Mostafa",
-    semester: "Fall 2026",
+    title: "UI Design Foundations",
+    description: "Layout, colour and type for interfaces that people can actually use.",
+    instructor: "Salma Adel",
+    price: 29.99,
+    category: "Design",
+    enrolledStudents: 318,
   },
   {
-    code: "CSE382",
-    title: "Software Project Management",
-    description: "Planning, estimation, scheduling, risk and quality management for software projects.",
-    credits: 3,
-    instructor: "Dr. Nour",
-    semester: "Fall 2026",
+    title: "Figma for Product Teams",
+    description: "Component libraries, prototypes and handoff for design and engineering teams.",
+    instructor: "Salma Adel",
+    price: 34.0,
+    category: "Design",
+    enrolledStudents: 205,
   },
   {
-    code: "CSE281",
-    title: "Discrete Mathematics",
-    description: "Logic, sets, relations, functions, counting and graph theory for computer science.",
-    credits: 3,
-    instructor: "Dr. Adel",
-    semester: "Spring 2027",
+    title: "Digital Marketing Fundamentals",
+    description: "Search, social and email campaigns measured with real analytics.",
+    instructor: "Karim Nabil",
+    price: 24.99,
+    category: "Marketing",
+    enrolledStudents: 973,
   },
   {
-    code: "CSE111",
-    title: "Introduction to Programming",
-    description: "Problem solving and structured programming in Java, with weekly labs.",
-    credits: 4,
-    instructor: "Dr. Salma",
-    semester: "Spring 2027",
+    title: "Data Analysis with Python",
+    description: "Clean, explore and visualise data with pandas and matplotlib.",
+    instructor: "Heba Mostafa",
+    price: 59.0,
+    category: "Data Science",
+    enrolledStudents: 1560,
   },
   {
-    code: "CSE131",
-    title: "Digital Logic Design",
-    description: "Boolean algebra, combinational and sequential circuits, and an intro to hardware description.",
-    credits: 4,
-    instructor: "Dr. Tarek",
-    semester: "Spring 2027",
+    title: "Machine Learning Basics",
+    description: "Regression, classification and model evaluation with scikit-learn.",
+    instructor: "Heba Mostafa",
+    price: 69.0,
+    category: "Data Science",
+    enrolledStudents: 842,
   },
   {
-    code: "CSE221",
-    title: "Data Structures",
-    description: "Lists, stacks, queues, trees, hash tables and graphs, with complexity analysis.",
-    credits: 3,
-    instructor: "Dr. Mona",
-    semester: "Spring 2027",
+    title: "Flutter Apps from Scratch",
+    description: "One codebase, two platforms: build and ship a mobile app with Flutter.",
+    instructor: "Omar Tarek",
+    price: 44.0,
+    category: "Mobile Development",
+    enrolledStudents: 431,
   },
 ];
 
-async function seed() {
-  await connectDB(process.env.MONGODB_URI);
+// Upsert by title, so running the seed twice updates the same documents
+// instead of inserting duplicates. Nothing is dropped.
+async function seedCourses() {
+  let inserted = 0;
+  let updated = 0;
 
-  const operations = courses.map((course) => ({
-    updateOne: {
-      filter: { code: course.code },
-      update: { $set: course },
-      upsert: true,
-    },
-  }));
-
-  const result = await Course.bulkWrite(operations);
-  const total = await Course.countDocuments();
-
-  console.log(`Seed done: ${result.upsertedCount} inserted, ${result.modifiedCount} updated.`);
-  console.log(`Courses in the database: ${total}`);
-  for (const course of courses) {
-    console.log(`  ${course.code} - ${course.title} (${course.semester})`);
+  for (const course of sampleCourses) {
+    const existing = await Course.findOne({ title: course.title });
+    if (existing) {
+      await Course.updateOne({ _id: existing._id }, course, { runValidators: true });
+      updated += 1;
+    } else {
+      await Course.create(course);
+      inserted += 1;
+    }
   }
+
+  return { inserted, updated, total: sampleCourses.length };
 }
 
-seed()
-  .catch((err) => {
-    const message = String(err.message || err).replace(/\/\/[^@\s]*@/g, "//***@");
-    console.error(`Seed failed: ${message}`);
-    process.exitCode = 1;
-  })
-  .finally(disconnectDB);
+async function main() {
+  await connectDB(process.env.MONGODB_URI);
+  const result = await seedCourses();
+  console.log(
+    `Seed done: ${result.inserted} inserted, ${result.updated} updated, ${result.total} sample courses.`
+  );
+  await disconnectDB();
+}
+
+if (require.main === module) {
+  main().catch((err) => {
+    console.error(`Seed failed: ${err.message}`);
+    process.exit(1);
+  });
+}
+
+module.exports = { seedCourses, sampleCourses };

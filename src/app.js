@@ -1,5 +1,7 @@
 const express = require("express");
 const mongoose = require("mongoose");
+const swaggerUi = require("swagger-ui-express");
+const openapi = require("./openapi");
 const courseRoutes = require("./routes/courseRoutes");
 const postRoutes = require("./routes/postRoutes");
 const { notFound, errorHandler } = require("./middleware/errorHandler");
@@ -18,6 +20,29 @@ app.use((req, res, next) => {
   res.set("Access-Control-Allow-Headers", "Content-Type");
   if (req.method === "OPTIONS") return res.sendStatus(204);
   next();
+});
+
+// Interactive API documentation generated from the OpenAPI document.
+// /api-docs is the Swagger UI page, /api-docs.json is the raw spec.
+app.get("/api-docs.json", (req, res) => res.json(openapi));
+app.use(
+  "/api-docs",
+  swaggerUi.serve,
+  swaggerUi.setup(openapi, {
+    customSiteTitle: "CSE343 Lab 9 - Course Management API",
+    swaggerOptions: { docExpansion: "list", defaultModelsExpandDepth: 1 },
+  })
+);
+
+// A tiny landing page so the root URL points somewhere useful.
+app.get("/", (req, res) => {
+  res.json({
+    name: "CSE343 Lab 9 - Course Management API",
+    docs: "/api-docs",
+    openapi: "/api-docs.json",
+    health: "/health",
+    resources: ["/courses", "/posts"],
+  });
 });
 
 // Quick check that the server and the database are both alive

@@ -1,22 +1,22 @@
-// Two middlewares that every route falls through when something goes wrong.
-
-// No route matched.
+// 404 for any path that no router matched.
 function notFound(req, res) {
-  res.status(404).json({ error: `route not found: ${req.method} ${req.originalUrl}` });
+  res.status(404).json({ error: `route ${req.method} ${req.originalUrl} not found` });
 }
 
-// One place that turns errors into JSON, so controllers stay short.
-// Express knows this is an error handler because it takes four arguments.
+// One place that turns every error into JSON, so controllers stay short.
 function errorHandler(err, req, res, next) {
-  // Mongoose refused the document because a field broke a schema rule.
+  // Mongoose schema validation -> 400 with one entry per bad field.
   if (err.name === "ValidationError") {
     return res.status(400).json({
       error: "validation failed",
-      details: Object.values(err.errors).map((e) => ({ field: e.path, message: e.message })),
+      details: Object.values(err.errors).map((e) => ({
+        field: e.path,
+        message: e.message,
+      })),
     });
   }
 
-  // A value could not be cast to the type the schema expects (e.g. credits: "abc").
+  // A bad ObjectId, or a value of the wrong type -> 400.
   if (err.name === "CastError") {
     return res.status(400).json({
       error: `invalid value for ${err.path}`,
@@ -24,16 +24,12 @@ function errorHandler(err, req, res, next) {
     });
   }
 
-  // Unique index hit: the code already exists.
+  // A unique index rejected the write -> 409.
   if (err.code === 11000) {
-    const fields = Object.keys(err.keyValue || {});
-    return res.status(409).json({
-      error: `duplicate value for ${fields.join(", ") || "unique field"}`,
-      details: fields.map((field) => ({ field, message: `${err.keyValue[field]} already exists` })),
-    });
+    return res.status(409).json({ error: "duplicate value", details: err.keyValue });
   }
 
-  // Anything else is a bug on our side.
+  // Anything else is our bug: log it, answer 500, never leak the stack.
   console.error(err);
   res.status(500).json({ error: "internal server error" });
 }

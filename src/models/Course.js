@@ -1,18 +1,18 @@
 const mongoose = require("mongoose");
 
-// A course in the catalogue. The schema is also the validation layer:
-// anything that does not match these rules is rejected before it reaches
-// MongoDB, and the controller turns that rejection into a 400 response.
+// The Udemy-style course document: the six fields the lab asks for.
+// Validation lives here so every route (and the seed script) gets it for free.
+const CATEGORIES = [
+  "Web Development",
+  "Design",
+  "Marketing",
+  "Business",
+  "Data Science",
+  "Mobile Development",
+];
+
 const courseSchema = new mongoose.Schema(
   {
-    code: {
-      type: String,
-      required: [true, "code is required"],
-      unique: true,
-      trim: true,
-      uppercase: true,
-      match: [/^[A-Z]{2,4}[0-9]{3,4}$/, "code must look like CSE343"],
-    },
     title: {
       type: String,
       required: [true, "title is required"],
@@ -22,39 +22,44 @@ const courseSchema = new mongoose.Schema(
     },
     description: {
       type: String,
+      required: [true, "description is required"],
       trim: true,
+      minlength: [10, "description must be at least 10 characters"],
       maxlength: [1000, "description must be at most 1000 characters"],
-      default: "",
-    },
-    credits: {
-      type: Number,
-      required: [true, "credits is required"],
-      min: [0, "credits cannot be negative"],
-      max: [6, "credits cannot be more than 6"],
-      validate: {
-        validator: Number.isInteger,
-        message: "credits must be a whole number",
-      },
     },
     instructor: {
       type: String,
+      required: [true, "instructor is required"],
       trim: true,
+      minlength: [2, "instructor must be at least 2 characters"],
       maxlength: [80, "instructor must be at most 80 characters"],
-      default: "TBA",
     },
-    semester: {
+    price: {
+      type: Number,
+      required: [true, "price is required"],
+      min: [0, "price cannot be negative"],
+      max: [10000, "price must be at most 10000"],
+    },
+    category: {
       type: String,
-      required: [true, "semester is required"],
-      trim: true,
-      match: [/^(Fall|Spring|Summer|Winter) [0-9]{4}$/, "semester must look like Fall 2026"],
+      required: [true, "category is required"],
+      enum: {
+        values: CATEGORIES,
+        message: "{VALUE} is not one of the supported categories",
+      },
+    },
+    enrolledStudents: {
+      type: Number,
+      default: 0,
+      min: [0, "enrolledStudents cannot be negative"],
     },
   },
   {
     timestamps: true,
+    // Clients get a plain string id instead of MongoDB's _id / __v.
     toJSON: {
-      virtuals: true,
       versionKey: false,
-      transform: (doc, ret) => {
+      transform(doc, ret) {
         ret.id = ret._id.toString();
         delete ret._id;
         return ret;
@@ -63,8 +68,9 @@ const courseSchema = new mongoose.Schema(
   }
 );
 
-// Lookups the API actually makes: one course by code, and the list filters.
-courseSchema.index({ semester: 1, code: 1 });
-courseSchema.index({ instructor: 1 });
+// Filtering by category is the common query, so it gets an index.
+courseSchema.index({ category: 1 });
+
+courseSchema.statics.CATEGORIES = CATEGORIES;
 
 module.exports = mongoose.model("Course", courseSchema);

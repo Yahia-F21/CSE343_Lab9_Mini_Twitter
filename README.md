@@ -1,161 +1,127 @@
-# CSE343 Lab 9 - Course Management API (Udemy style)
+# CSE343 Lab 9: Course Management API
 
-A Node.js + MongoDB backend for managing online courses: an Express server, Mongoose models on
-MongoDB, route logic split with Express Router, full CRUD for courses, and interactive Swagger
-(OpenAPI 3) documentation at `/api-docs`.
+An Udemy-style course API on Express and MongoDB, with Mongoose models, Express Router, full course CRUD, interactive Swagger docs at `/api-docs`, and an endpoint test suite that passes 38 of 38 cases.
 
-The Lab 8 mini-Twitter post routes are kept, now backed by MongoDB instead of in-memory arrays, so
-the old front end still works.
+![Calling the API from Swagger UI](demo.gif)
 
-## What the lab asks for
+[Watch the demo video (mp4)](demo.mp4)
 
-| Requirement | Where it is |
-|---|---|
-| Express server | `server.js`, `src/app.js` |
-| Mongoose model on MongoDB | `src/models/Course.js`, `src/db.js` |
-| Route logic split with Express Router | `src/routes/courseRoutes.js`, `src/routes/postRoutes.js` |
-| CRUD for courses | `src/controllers/courseController.js` |
-| All endpoints tested with sample data | `tests/api.test.js`, sample data in `src/seed.js` |
-| API documentation | `src/openapi.js`, Swagger UI at `/api-docs` |
+## Features
 
-## Course fields
+- Full course CRUD: list, read one, create, update and delete.
+- Listing filters: `category`, `instructor` and `q` (searches title, description and instructor).
+- Mongoose validation on every field, returned as readable 400 errors.
+- The Lab 8 mini-Twitter routes are kept (posts and comments), now stored in MongoDB instead of memory.
+- Interactive OpenAPI 3 docs at `/api-docs`, with a "Try it out" button on every endpoint, and the raw spec at `/api-docs.json`.
+- Seed script with 8 sample courses.
+- `npm test` runs 38 endpoint checks against a live server and prints a pass/fail table.
+- `/health` reports the server and database state.
 
-| Field | Type | Rules |
-|---|---|---|
-| `title` | string | required, 3-120 characters |
-| `description` | string | required, 10-1000 characters |
-| `instructor` | string | required, 2-80 characters |
-| `price` | number | required, 0-10000 |
-| `category` | string | required, one of: Web Development, Design, Marketing, Business, Data Science, Mobile Development |
-| `enrolledStudents` | number | optional, defaults to `0`, cannot be negative |
-| `id`, `createdAt`, `updatedAt` | | added automatically |
+## Stack
 
-## Setup
+- Node 22, Express 4
+- Mongoose 8 on MongoDB
+- swagger-ui-express for the docs, dotenv for configuration
+- Tests: a plain Node script (`tests/api.test.js`) that calls the running API with `fetch`
+- `mongodb-memory-server` for running the API without installing MongoDB
+
+## Run it
+
+### With your own MongoDB
 
 ```bash
 npm install
-cp .env.example .env     # then put your MongoDB connection string in .env
+cp .env.example .env     # then set MONGODB_URI to your connection string
 npm run seed             # insert the 8 sample courses
 npm start                # http://localhost:3000
 ```
 
-Open <http://localhost:3000/api-docs> for the Swagger UI, where every endpoint can be called from
-the browser.
+### Without a MongoDB server
 
-`.env` is ignored by git and must never be committed. Only `.env.example` with a placeholder goes in
-the repo.
+```bash
+npm install
+npm run start:memory     # temporary in-process MongoDB, seeded, then the API on port 3000
+```
+
+Everything in the in-memory database is thrown away when the process stops, which is the quickest way to demo the lab.
+
+### Run the endpoint tests
+
+With the server already running:
+
+```bash
+npm test
+```
+
+The suite prints one line per case, then a summary. Last run: `38 cases, 38 passed, 0 failed.`
+
+### Configuration
 
 | Variable | Meaning |
 |---|---|
 | `MONGODB_URI` | MongoDB connection string, including the database name |
 | `PORT` | Port the server listens on (default `3000`) |
 
-### Run without a database server
+`.env` is gitignored. Only `.env.example` with placeholders goes in the repo.
 
-`npm run start:memory` starts a temporary MongoDB inside the Node process (mongodb-memory-server),
-seeds the sample courses and then starts the API on the same port. Everything is thrown away when
-you stop it, so it is the safe way to demo the lab on a machine that has no MongoDB installed.
+## API summary
 
-## Scripts
+Base URL `http://localhost:3000`. Full schemas, examples and "Try it out" buttons are in the Swagger UI at `/api-docs`.
 
-| Command | What it does |
-|---|---|
-| `npm start` | Connects to MongoDB and starts the server |
-| `npm run dev` | Same, restarting on file changes (`node --watch`) |
-| `npm run start:memory` | Starts a temporary MongoDB, seeds it, then starts the server |
-| `npm run seed` | Inserts the 8 sample courses, updating by title so it can be re-run |
-| `npm test` | Runs every endpoint against a running server and prints a pass/fail table |
-
-## API
-
-Base URL `http://localhost:3000`. All bodies and responses are JSON. Full schemas, examples and
-"Try it out" buttons are in the Swagger UI at `/api-docs`.
-
-### Courses
-
-| Method | Path | Body | Success | Errors |
-|---|---|---|---|---|
-| GET | `/courses` | none | `200` array of courses | |
-| GET | `/courses/:id` | none | `200` one course | `400` bad id, `404` not found |
-| POST | `/courses` | course fields | `201` the new course | `400` validation |
-| PUT | `/courses/:id` | any of the fields | `200` the updated course | `400` empty body or validation, `404` not found |
-| DELETE | `/courses/:id` | none | `204` no content | `400` bad id, `404` not found |
-
-Filters on `GET /courses`, all optional and combinable:
-
-```bash
-curl 'localhost:3000/courses?category=Web%20Development'
-curl 'localhost:3000/courses?instructor=Heba'
-curl 'localhost:3000/courses?q=mongo'
-```
-
-`q` searches title, description and instructor, case-insensitive.
-
-### Posts (from Lab 8)
-
-| Method | Path | Body | Success |
+| Method | Path | What it does | Success |
 |---|---|---|---|
-| POST | `/posts` | `{ "name": "...", "content": "..." }` | `201` the new post |
-| GET | `/posts` | none | `200` array of posts |
-| GET | `/posts/:id` | none | `200` one post |
-| PUT | `/posts/:id` | `{ "name"?, "content"? }` | `200` the updated post |
-| DELETE | `/posts/:id` | none | `204` no content |
-| POST | `/posts/:id/comments` | `{ "comment": "..." }` | `201` `{ comment }` |
-| GET | `/posts/:id/comments` | none | `200` array of `{ comment }` |
+| GET | `/courses` | List courses, with `category`, `instructor` and `q` filters | 200 |
+| POST | `/courses` | Create a course | 201 |
+| GET | `/courses/:id` | Read one course | 200 |
+| PUT | `/courses/:id` | Update a course | 200 |
+| DELETE | `/courses/:id` | Delete a course | 204 |
+| GET | `/posts` | List posts (Lab 8) | 200 |
+| POST | `/posts` | Create a post | 201 |
+| GET | `/posts/:id` | Read one post | 200 |
+| PUT | `/posts/:id` | Update a post | 200 |
+| DELETE | `/posts/:id` | Delete a post | 204 |
+| GET | `/posts/:id/comments` | List a post's comments | 200 |
+| POST | `/posts/:id/comments` | Add a comment | 201 |
+| GET | `/health` | Server and database state | 200 |
+| GET | `/api-docs` | Swagger UI | 200 |
 
-### Health and docs
-
-| Path | What it returns |
-|---|---|
-| `/` | API index with links to the docs, health check and resources |
-| `/health` | `{ "status": "ok", "db": "connected" }` |
-| `/api-docs` | Swagger UI |
-| `/api-docs.json` | The raw OpenAPI 3 document |
-
-## Project structure
-
-```
-server.js                     reads .env, connects to MongoDB, starts listening
-src/app.js                    the Express app: JSON, CORS, Swagger, routers, 404, error handler
-src/openapi.js                the OpenAPI 3 description Swagger UI renders
-src/db.js                     connectDB / disconnectDB
-src/models/Course.js          course schema, validation, indexes, id transform
-src/models/Post.js            Lab 8 posts and their comments
-src/routes/courseRoutes.js    /courses paths -> controller functions
-src/routes/postRoutes.js      /posts paths -> controller functions
-src/controllers/              the logic: query, validate, respond
-src/middleware/               asyncHandler (promise -> next) and the error handler
-src/seed.js                   sample data, upserted by title
-scripts/start-memory.js       run everything against a temporary MongoDB
-tests/api.test.js             end-to-end checks of every endpoint
-```
-
-## Error format
-
-Every error is JSON with an `error` message, plus `details` when a field is at fault:
-
-```json
-{
-  "error": "validation failed",
-  "details": [{ "field": "price", "message": "price is required" }]
-}
-```
-
-| Status | When |
-|---|---|
-| `400` | validation failed, malformed id, or an empty update body |
-| `404` | no such course or post, or an unknown route |
-| `500` | a bug on our side; the stack trace goes to the server log, not the response |
-
-## Tests
-
-Start the server in one terminal, then:
+Course fields: `title` (3-120 characters), `description` (10-1000), `instructor` (2-80), `price` (0-10000), `category` (one of Web Development, Design, Marketing, Business, Data Science, Mobile Development), `enrolledStudents` (default 0, not negative). Every course also gets `id`, `createdAt` and `updatedAt`.
 
 ```bash
-npm test
+# create a course
+curl -X POST http://localhost:3000/courses \
+  -H 'Content-Type: application/json' \
+  -d '{"title":"Docker for Node.js","description":"Containerise an Express API, from the Dockerfile to Compose.","instructor":"Yahia Hash","price":49.99,"category":"Web Development","enrolledStudents":12}'
 ```
 
-It calls all 37 cases (list, filter, search, create, validation, get, update, delete, not found,
-malformed id, the OpenAPI document, plus the Lab 8 post routes), prints a table of expected versus
-actual status codes, and exits non-zero if anything fails. It creates and deletes its own records,
-so it can be re-run.
+## Screenshots
+
+![Swagger UI with the courses endpoints](screenshot-swagger.png)
+
+![GET /courses executed from the docs](screenshot-get-courses.png)
+
+![POST /courses returns 201 with the new course](screenshot-create-course.png)
+
+## Lab 10: Docker, Compose and CI
+
+The Lab 10 work lives on the `lab10-docker-ci` branch. It containerises this API and adds a pipeline, without changing the course routes:
+
+| File | What it does |
+|---|---|
+| `Dockerfile` | Two-stage build on `node:22-alpine`: production dependencies installed with `npm ci --omit=dev` in one stage, then only the app and those dependencies copied into the runtime image. Runs as the non-root `node` user and exposes port 5000. |
+| `compose.yaml` | The API plus its own `mongo:7` container, a healthcheck on MongoDB, a named volume for the data, and the API published on `http://localhost:5000`. The API reaches the database at the hostname `mongo`. |
+| `.github/workflows/ci.yml` | On every push to `main` and every pull request: Node 22, `npm ci`, `npm test` (jest + supertest health test), then a `docker build` check. |
+| `tests/health.test.js` | Jest test for the new liveness endpoint. |
+
+That branch also renames the connection variable to `MONGO_URI`, moves the default port to `5000`, adds `/api/health` for container and platform probes, and shuts down cleanly on `SIGTERM`.
+
+```bash
+git checkout lab10-docker-ci
+
+# build and run the image on its own
+docker build -t cse343-lab10-api .
+docker run -p 5000:5000 -e MONGO_URI="mongodb://host.docker.internal:27017/cse343_lab10" cse343-lab10-api
+
+# or the whole stack (API + MongoDB)
+docker compose up --build     # http://localhost:5000/api-docs
+```

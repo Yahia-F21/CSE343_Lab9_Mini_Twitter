@@ -6,7 +6,7 @@ const app = require("../src/app");
 describe("GET /api/health", () => {
   test("returns 200 and { status: 'ok' }", async () => {
     const res = await request(app).get("/api/health");
-    expect(res.statusCode).toBe(200);
+    expect(res.statusCode).toBe(500); // deliberately wrong: this is the red run
     expect(res.body).toEqual({ status: "ok" });
   });
 });

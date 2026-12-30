@@ -13,9 +13,11 @@ const app = express();
 // Middleware: parse JSON bodies into req.body
 app.use(express.json());
 
-// Allow the React front end (Vite dev server) to call this API
+// Allow the React front end to call this API. CLIENT_URL is set on the deployed
+// backend (the frontend service's public URL); "*" is the local development default.
+const clientUrl = process.env.CLIENT_URL || "*";
 app.use((req, res, next) => {
-  res.set("Access-Control-Allow-Origin", "*");
+  res.set("Access-Control-Allow-Origin", clientUrl);
   res.set("Access-Control-Allow-Methods", "GET,POST,PUT,PATCH,DELETE,OPTIONS");
   res.set("Access-Control-Allow-Headers", "Content-Type");
   if (req.method === "OPTIONS") return res.sendStatus(204);
@@ -40,12 +42,18 @@ app.get("/", (req, res) => {
     name: "CSE343 Lab 9 - Course Management API",
     docs: "/api-docs",
     openapi: "/api-docs.json",
-    health: "/health",
+    health: "/api/health",
     resources: ["/courses", "/posts"],
   });
 });
 
-// Quick check that the server and the database are both alive
+// Liveness probe used by Docker, Compose, Railway and the CI test. It answers
+// with 200 as soon as the process is up, even before the database is connected.
+app.get("/api/health", (req, res) => {
+  res.json({ status: "ok" });
+});
+
+// Richer check that also reports the database state
 app.get("/health", (req, res) => {
   const states = ["disconnected", "connected", "connecting", "disconnecting"];
   res.json({

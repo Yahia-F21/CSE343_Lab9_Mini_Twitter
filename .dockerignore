@@ -1,0 +1,18 @@
+# Never ship these into the image
+node_modules
+npm-debug.log*
+.git
+.gitignore
+.env
+.env.*
+!.env.example
+
+# Tests, docs and local tooling are not needed at run time
+tests
+coverage
+*.md
+!README.md
+report*
+shots
+.vscode
+.DS_Store

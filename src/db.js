@@ -4,7 +4,7 @@ const mongoose = require("mongoose");
 // script connect the same way.
 async function connectDB(uri) {
   if (!uri) {
-    throw new Error("MONGODB_URI is not set. Copy .env.example to .env and fill it in.");
+    throw new Error("MONGO_URI is not set. Copy .env.example to .env and fill it in.");
   }
 
   mongoose.set("strictQuery", true);

@@ -1,0 +1,35 @@
+# Local "production" stack: the API image plus its own MongoDB container.
+#   docker compose up --build
+# The API is published on http://localhost:5000 and talks to MongoDB over the
+# private Compose network (the service name "mongo" is the hostname).
+services:
+  api:
+    build: .
+    image: cse343-lab10-api
+    container_name: cse343-lab10-api
+    restart: unless-stopped
+    ports:
+      - "5000:5000"
+    environment:
+      PORT: 5000
+      # Host "mongo" is the database service below, not localhost.
+      MONGO_URI: mongodb://mongo:27017/cse343_lab10
+    depends_on:
+      mongo:
+        condition: service_healthy
+
+  mongo:
+    image: mongo:7
+    container_name: cse343-lab10-mongo
+    restart: unless-stopped
+    # A named volume keeps the database data between `docker compose down` runs.
+    volumes:
+      - mongo-data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  mongo-data:
